@@ -20,7 +20,7 @@
       </div>
 
       <div class="chip-stack">
-        <span class="chip chip--green">{{ platformLabels[row.platform] }}</span>
+        <span class="chip chip--green">{{ platformLabels.get(row.platform) ?? row.platform }}</span>
         <span class="chip">{{ accountTypeLabel(row.type) }}</span>
       </div>
 
@@ -79,7 +79,7 @@
 import ReadonlySwitch from '@/components/ReadonlySwitch.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import UsageBar from '@/components/UsageBar.vue'
-import type { Account, AccountPlatform, AccountType, AccountUsageInfo, UsageProgress } from '@/types/sub2api'
+import type { Account, AccountType, AccountUsageInfo, UsageProgress } from '@/types/sub2api'
 import { resolveAccountStatus } from '@/utils/accountStatus'
 import { formatCurrency, formatDateOnly, formatDurationUntil } from '@/utils/format'
 
@@ -90,12 +90,21 @@ const props = defineProps<{
   now?: number
 }>()
 
-const platformLabels: Record<AccountPlatform, string> = {
-  anthropic: 'Anthropic',
-  openai: 'OpenAI',
-  gemini: 'Gemini',
-  antigravity: 'Antigravity',
-}
+const platformLabels = new Map([
+  ['anthropic', 'Anthropic'],
+  ['openai', 'OpenAI'],
+  ['gemini', 'Gemini'],
+  ['antigravity', 'Antigravity'],
+  ['grok', 'Grok'],
+  ['kimi', 'Kimi'],
+  ['zhipu', '智谱 GLM'],
+  ['deepseek', 'DeepSeek'],
+  ['minimax', 'MiniMax'],
+  ['opencode_go', 'OpenCode Go'],
+  ['typesafe', 'TypeSafe'],
+  ['command_code', 'Command Code'],
+  ['cline', 'Cline'],
+])
 
 const typeLabels: Record<string, string> = {
   api_key: 'API Key',
@@ -150,11 +159,10 @@ const rpmLabel = (account: Account) => {
 const usagePercent = (item: UsageProgress | null | undefined) => {
   const raw = item?.utilization
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return 0
-  const normalized = raw <= 1 ? raw * 100 : raw
-  return Math.max(0, Math.min(100, Math.round(normalized)))
+  return Math.max(0, raw)
 }
 
-const usageAmount = (item: UsageProgress | null | undefined) => `${usagePercent(item)}%`
+const usageAmount = (item: UsageProgress | null | undefined) => `${usagePercent(item).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}%`
 
 const windowCostLabel = (item: UsageProgress | null | undefined, label: string) => {
   const cost = item?.window_stats?.cost
@@ -167,9 +175,7 @@ const estimatedTotalCost = (item: UsageProgress | null | undefined) => {
   const utilization = item?.utilization
   if (typeof cost !== 'number' || !Number.isFinite(cost) || cost <= 0) return ''
   if (typeof utilization !== 'number' || !Number.isFinite(utilization) || utilization <= 0) return ''
-  const percent = utilization <= 1 ? utilization * 100 : utilization
-  if (percent <= 0) return ''
-  return `预计总费用 ${formatCurrency((cost * 100) / percent)}`
+  return `预计总费用 ${formatCurrency((cost * 100) / utilization)}`
 }
 
 const usageResetText = (item: UsageProgress | null | undefined) => {

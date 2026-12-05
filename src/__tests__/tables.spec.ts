@@ -227,7 +227,7 @@ describe('read-only dashboard tables', () => {
     expect(wrapper.text()).toContain('OpenAI')
     expect(wrapper.text()).toContain('正常')
     expect(wrapper.text()).toContain('5h')
-    expect(wrapper.text()).toContain('42%')
+    expect(wrapper.text()).toContain('0.42%')
     expect(wrapper.text()).toContain('7d')
     expect(wrapper.text()).toContain('91%')
     expect(wrapper.findAll('.reset-text--account').map((item) => item.text())).toEqual(['2 小时 0 分钟后重置'])
@@ -249,7 +249,7 @@ describe('read-only dashboard tables', () => {
     expect(wrapper.text()).toContain('RPM 12 / 60')
     expect(wrapper.text()).toContain('用量窗口')
     expect(wrapper.text()).toContain('5h')
-    expect(wrapper.text()).toContain('42%')
+    expect(wrapper.text()).toContain('0.42%')
     expect(wrapper.text()).toContain('5 小时 0 分钟后重置')
     expect(wrapper.text()).not.toContain('配额')
     expect(wrapper.text()).not.toContain('每日')
@@ -259,6 +259,22 @@ describe('read-only dashboard tables', () => {
     expect(wrapper.text()).not.toContain('5h 计费')
     expect(wrapper.text()).toContain('7d 计费 $211.51')
     expect(wrapper.text()).toContain('预计总费用 $232.43')
+  })
+
+  it.each([['kimi', 'Kimi'], ['future-platform', 'future-platform']])(
+    'renders the platform label for %s', (platform, label) => {
+      const wrapper = mount(AccountTable, { props: { rows: [{ ...activeOpenAiAccount, platform }] } })
+      expect(wrapper.get('.chip--green').text()).toBe(label)
+    }
+  )
+
+  it('uses one percent as one percent for seven-day cost estimates', () => {
+    const seven_day = { ...accountUsage.seven_day!, utilization: 1 }
+    const wrapper = mount(AccountTable, {
+      props: { rows: [activeOpenAiAccount], usageByAccountId: { 1: { ...accountUsage, seven_day } } },
+    })
+    expect(wrapper.text()).toContain('1%')
+    expect(wrapper.text()).toContain('预计总费用 $21151.00')
   })
 
   it('renders upstream account type aliases instead of blank chips', () => {

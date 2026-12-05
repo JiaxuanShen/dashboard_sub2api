@@ -1,4 +1,4 @@
-export type AccountPlatform = 'anthropic' | 'openai' | 'gemini' | 'antigravity'
+export type AccountPlatform = string
 
 export type AccountType =
   | 'oauth'
